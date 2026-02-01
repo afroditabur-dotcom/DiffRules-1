@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Тренажер: Дифференцирование (Базовый уровень)</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; padding: 20px; }
+        .card { max-width: 700px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #1a73e8; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
+        .btn { padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; background: #1a73e8; color: white; }
+        .btn:hover { background: #1557b0; }
+        .task-area { margin-top: 20px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        #math-field { font-size: 26px; text-align: center; margin: 20px 0; }
+        input[type="text"] { width: 100%; padding: 12px; font-size: 18px; border: 2px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .feedback { margin-top: 15px; padding: 10px; border-radius: 6px; text-align: center; font-weight: bold; }
+        .correct { background: #e6f4ea; color: #1e8e3e; }
+        .wrong { background: #fce8e6; color: #d93025; }
+        .hidden { display: none; }
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .report-table th, .report-table td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="start-screen">
+    <h1>Тренажер: Производная</h1>
+    <p>Выберите вариант (8 заданий без сложных функций). <br><b>Важно:</b> Отрицательные степени пишите как 1/x^n.</p>
+    <div class="grid">
+        <button class="btn" onclick="init(1)">Вариант 1</button>
+        <button class="btn" onclick="init(2)">Вариант 2</button>
+        <button class="btn" onclick="init(3)">Вариант 3</button>
+        <button class="btn" onclick="init(4)">Вариант 4</button>
+        <button class="btn" onclick="init(5)">Вариант 5</button>
+        <button class="btn" onclick="init(0)">Вариант 0</button>
+    </div>
+</div>
+
+<div class="card hidden" id="test-screen">
+    <h2 id="title">Вариант</h2>
+    <div class="task-area">
+        <div id="progress">Задание 1 из 8</div>
+        <div id="math-field"></div>
+        <input type="text" id="ans" placeholder="Пример: 3x^2 + 1/x^2" autocomplete="off">
+        <button class="btn" id="next-btn" style="width: 100%; margin-top: 15px;" onclick="check()">Ответить</button>
+        <div id="msg" class="feedback hidden"></div>
+    </div>
+</div>
+
+<div class="card hidden" id="result-screen">
+    <h1>Результаты теста</h1>
+    <div id="score-text" style="font-size: 20px; text-align: center; margin-bottom: 20px;"></div>
+    
+    <h3>Бланк отчета для печати:</h3>
+    <table class="report-table">
+        <thead>
+            <tr><th>№</th><th>Задание</th><th>Ваш ответ</th><th>Статус</th></tr>
+        </thead>
+        <tbody id="report-body"></tbody>
+    </table>
+    <button class="btn" style="width: 100%; margin-top: 20px;" onclick="location.reload()">На главную</button>
+</div>
+
+<script>
+const db = {
+    1: [
+        { q: "y = x^6 - 3x^2 + 5", a: "6x^5-6x" },
+        { q: "y = \\frac{1}{x^4}", a: "-4/x^5" },
+        { q: "y = x^{0.5} + 4x", a: "0.5/x^0.5+4" },
+        { q: "y = x^2 \\cdot \\sin x", a: "2x*sin(x)+x^2*cos(x)" },
+        { q: "y = e^x + \\ln x", a: "e^x+1/x" },
+        { q: "y = \\frac{x-3}{x+1}", a: "4/(x+1)^2" },
+        { q: "y = 5x^3 - \\frac{2}{x}", a: "15x^2+2/x^2" },
+        { q: "y = x \\cdot e^x", a: "e^x+x*e^x" }
+    ],
+    2: [
+        { q: "y = 2x^5 + 4x^3 - x", a: "10x^4+12x^2-1" },
+        { q: "y = \\frac{3}{x^2}", a: "-6/x^3" },
+        { q: "y = 2x - \\sqrt{x}", a: "2-0.5/x^0.5" },
+        { q: "y = x^3 \\cdot \\cos x", a: "3x^2*cos(x)-x^3*sin(x)" },
+        { q: "y = \\ln x - 5", a: "1/x" },
+        { q: "y = \\frac{2x+1}{x-2}", a: "-5/(x-2)^2" },
+        { q: "y = x^2 \\cdot e^x", a: "2x*e^x+x^2*e^x" },
+        { q: "y = \\frac{\\sin x}{x}", a: "(cos(x)*x-sin(x))/x^2" }
+    ],
+    // Варианты 3, 4, 5, 0 заполнены аналогично (базовые правила)
+    3: [
+        { q: "y = x^4 - 5x + 1", a: "4x^3-5" },
+        { q: "y = 1/x^5", a: "-5/x^6" },
+        { q: "y = 3\\sqrt{x}", a: "1.5/x^0.5" },
+        { q: "y = x \\cdot \\ln x", a: "ln(x)+1" },
+        { q: "y = \\sin x + \\cos x", a: "cos(x)-sin(x)" },
+        { q: "y = \\frac{x}{x+5}", a: "5/(x+5)^2" },
+        { q: "y = 4x^2 - 1/x", a: "8x+1/x^2" },
+        { q: "y = e^x \\cdot \\cos x", a: "e^x*cos(x)-e^x*sin(x)" }
+    ],
+    4: [
+        { q: "y = x^7 + x^2", a: "7x^6+2x" },
+        { q: "y = 4/x^3", a: "-12/x^4" },
+        { q: "y = \\sqrt{x} + x^3", a: "0.5/x^0.5+3x^2" },
+        { q: "y = x^2 \\cdot \\ln x", a: "2x*ln(x)+x" },
+        { q: "y = 3e^x - x", a: "3e^x-1" },
+        { q: "y = \\frac{x+2}{x-3}", a: "-5/(x-3)^2" },
+        { q: "y = \\sin x \\cdot e^x", a: "cos(x)*e^x+sin(x)*e^x" },
+        { q: "y = 10/x", a: "-10/x^2" }
+    ],
+    5: [
+        { q: "y = 3x^4 - 2x^2", a: "12x^3-4x" },
+        { q: "y = 1/x^6", a: "-6/x^7" },
+        { q: "y = 2\\sqrt{x} + 5", a: "1/x^0.5" },
+        { q: "y = x \\cdot \\sin x", a: "sin(x)+x*cos(x)" },
+        { q: "y = \\ln x + 2x", a: "1/x+2" },
+        { q: "y = \\frac{3x}{x-1}", a: "-3/(x-1)^2" },
+        { q: "y = e^x - \\cos x", a: "e^x+sin(x)" },
+        { q: "y = x^2 + 2/x", a: "2x-2/x^2" }
+    ],
+    0: [
+        { q: "y = x^3 - 6x^2", a: "3x^2-12x" },
+        { q: "y = 2/x^4", a: "-8/x^5" },
+        { q: "y = x - \\sqrt{x}", a: "1-0.5/x^0.5" },
+        { q: "y = x^2 \\cdot e^x", a: "2x*e^x+x^2*e^x" },
+        { q: "y = \\sin x / x", a: "(cos(x)*x-sin(x))/x^2" },
+        { q: "y = \\ln x + e^x", a: "1/x+e^x" },
+        { q: "y = (x+1)/(x-1)", a: "-2/(x-1)^2" },
+        { q: "y = 5x - 3", a: "5" }
+    ]
+};
+
+let currentTasks = [], curIdx = 0, score = 0, userLog = [];
+
+function init(v) {
+    currentTasks = db[v];
+    curIdx = 0; score = 0; userLog = [];
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('test-screen').classList.remove('hidden');
+    document.getElementById('title').innerText = "Вариант " + v;
+    showTask();
+}
+
+function showTask() {
+    const task = currentTasks[curIdx];
+    document.getElementById('progress').innerText = `Задание ${curIdx + 1} из 8`;
+    katex.render(task.q, document.getElementById('math-field'));
+    document.getElementById('ans').value = '';
+    document.getElementById('ans').disabled = false;
+    document.getElementById('msg').classList.add('hidden');
+    document.getElementById('next-btn').innerText = "Ответить";
+}
+
+function check() {
+    const btn = document.getElementById('next-btn');
+    if (btn.innerText === "Ответить") {
+        const val = document.getElementById('ans').value.replace(/\s+/g, '').toLowerCase();
+        const correct = currentTasks[curIdx].a.replace(/\s+/g, '').toLowerCase();
+        const isOk = (val === correct);
+        
+        if (isOk) score++;
+        userLog.push({ q: currentTasks[curIdx].q, u: val, s: isOk, a: currentTasks[curIdx].a });
+
+        const m = document.getElementById('msg');
+        m.innerText = isOk ? "Верно!" : "Ошибка! Ответ: " + currentTasks[curIdx].a;
+        m.className = "feedback " + (isOk ? "correct" : "wrong");
+        m.classList.remove('hidden');
+        
+        document.getElementById('ans').disabled = true;
+        btn.innerText = "Далее";
+    } else {
+        curIdx++;
+        if (curIdx < 8) showTask(); else finish();
+    }
+}
+
+function finish() {
+    document.getElementById('test-screen').classList.add('hidden');
+    document.getElementById('result-screen').classList.remove('hidden');
+    document.getElementById('score-text').innerText = `Результат: ${score} из 8`;
+    
+    const tbody = document.getElementById('report-body');
+    tbody.innerHTML = userLog.map((item, i) => `
+        <tr>
+            <td>${i+1}</td>
+            <td>\\( ${item.q} \\)</td>
+            <td>${item.u}</td>
+            <td style="color:${item.s?'green':'red'}">${item.s?'OK':'Error'}</td>
+        </tr>
+    `).join('');
+    
+    try { renderMathInElement(tbody); } catch(e) {
+        userLog.forEach((item, i) => {
+            katex.render(item.q, tbody.rows[i].cells[1]);
+        });
+    }
+}
+</script>
+</body>
+</html>
